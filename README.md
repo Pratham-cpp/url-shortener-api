@@ -1,7 +1,44 @@
 # URL shortener API
 
 Spring Boot backend for a URL shortener with click analytics and a text to SQL question box.
-The frontend lives in `url-shortener-ui`.
+
+| Repository | Contents |
+|---|---|
+| **url-shortener-api** (this one) | REST API, redirects, statistics, text to SQL |
+| [rate-limiter](https://github.com/Pratham-cpp/rate-limiter) | Rate limiting library on Redis |
+| [url-shortener-ui](https://github.com/Pratham-cpp/url-shortener-ui) | Next.js frontend |
+
+**Still open:** the rate limiting algorithm (part 5) and the SQL guard (part 9). Until they are written,
+nothing is rate limited and every question is refused.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    visitor([Visitor]) -->|GET /abc| redirect
+    owner([Link owner]) --> ui[Next.js UI<br/>Vercel]
+    ui -->|/api/v1, JWT| rest
+
+    subgraph api [Spring Boot API]
+        redirect[Redirect]
+        rest[Auth, links, statistics]
+        ask[Text to SQL] --> guard[SQL guard]
+        queue[[Click queue]] --> writer[Batch writer]
+        job[Daily rollup]
+    end
+
+    ui -->|question| ask
+    redirect -->|1. look up| redis[(Redis<br/>cache, rate limits)]
+    redirect -->|2. only if not cached| pg[(PostgreSQL)]
+    redirect -.->|does not wait| queue
+    writer --> pg
+    job --> pg
+    rest --> pg
+    ask -->|question and schema| claude[Anthropic API]
+    guard -->|read-only user| pg
+```
+
+A redirect needs one Redis lookup and no database write. Everything slow happens elsewhere.
 
 ## Run locally
 
@@ -54,6 +91,38 @@ The API is described at `/v3/api-docs`, with a page to try it at `/swagger-ui.ht
 26 questions with known answers check how often text to SQL gets it right: see [docs/ai-evaluation.md](docs/ai-evaluation.md).
 
 **Score: not measured yet.** It needs the finished SQL guard (part 9) and an API key.
+
+## Load test
+
+One API container with 2 CPUs and 512 MB, everything on one laptop. Details, conditions and the
+connection leak this test uncovered: [docs/load-test.md](docs/load-test.md).
+
+| | Requests per second | Median | p95 |
+|---|---|---|---|
+| Redirects, steady load | 500 | 1.5 ms | 2.1 ms |
+| Redirects, peak | about 1,770 | 7.7 ms | 88 ms |
+
+No request failed and no click was lost.
+
+## At 100 times the traffic
+
+Taking the steady 500 redirects per second as today's traffic, that means 50,000 per second and over
+4 billion clicks a day. In the order in which things would break:
+
+1. **API servers.** The API's CPU is the limit in the load test. Requests need no server-side session, so more
+   servers behind a load balancer work without code changes: about 30 of the tested size, plus reserve.
+2. **Redirects closer to the visitor.** Keep the busiest links in each server's memory for a few seconds in
+   front of Redis, or answer them at a CDN edge. The price: a deactivated link lives on that much longer.
+3. **Clicks.** The in-memory queue loses clicks in a crash, and one PostgreSQL server cannot sensibly store billions of
+   rows a day. Clicks would go to a durable log such as Kafka, and from there into a column store such as ClickHouse.
+   At an intermediate size, partitioning `click_events` by day is enough, since old days can then be dropped cheaply.
+4. **Database reads.** Read replicas for cache misses, statistics and generated SQL, so that a heavy question
+   cannot slow down link creation. PgBouncer in front, because every API server brings its own connections.
+5. **The rollup.** Every server runs the job today. That is harmless because it overwrites, but wasteful; one
+   server should take a lock first.
+
+The short code sequence would not need to change: PostgreSQL hands out sequence numbers far faster than people
+create links.
 
 ## Deployment
 
