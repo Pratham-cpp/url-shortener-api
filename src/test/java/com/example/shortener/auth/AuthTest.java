@@ -72,7 +72,8 @@ class AuthTest {
 		String unknownEmail = login(TestUsers.uniqueEmail(), PASSWORD).andExpect(status().isUnauthorized())
 			.andExpect(jsonPath("$.code").value("invalid_credentials"))
 			.andReturn().getResponse().getContentAsString();
-		assertThat(wrongPassword).isEqualTo(unknownEmail);
+		String requestId = "\"requestId\":\"[^\"]+\""; // different every time by design
+		assertThat(wrongPassword.replaceAll(requestId, "")).isEqualTo(unknownEmail.replaceAll(requestId, ""));
 	}
 
 	@Test

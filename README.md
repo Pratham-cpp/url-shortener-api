@@ -41,6 +41,13 @@ Run the tests with `./mvnw verify`. They start their own PostgreSQL and Redis co
 - **Generated SQL is untrusted.** The prompt asks for safe SQL, but a prompt is not a security control. Nothing runs without passing the SQL guard.
 - **The SQL guard has two walls** (part 9, in progress): the guard refuses queries it does not recognise as safe, and a read-only database user with a statement timeout limits the damage if the guard has a hole. Until it is written, every query is refused. See [docs/part-9-sql-guard.md](docs/part-9-sql-guard.md).
 - **Every question is logged** with the generated SQL and the outcome in `query_audit_log`, including refused ones.
+- **Short access tokens, rotating refresh tokens.** An access token lasts 15 minutes and lives in the page's memory. The refresh token lasts 14 days in an HttpOnly cookie, is stored only as a hash, and works once. If an already used one appears again, that login is ended, because it was probably copied.
+- **The refresh cookie is `SameSite=None` in production,** because the UI (Vercel) and API (Render) are different sites. Browsers that block third-party cookies, such as Safari, will ask users to log in again after a page reload. Putting both under one domain fixes that.
+- **One error format everywhere:** RFC 9457 problem details plus `code` for programs and `requestId` for finding the log lines.
+- **Logs** are JSON in production (`SPRING_PROFILES_ACTIVE=prod`), with the request ID in every line and no IP addresses or query strings.
+- **Shutdown** finishes running requests first and then saves queued clicks.
+
+The API is described at `/v3/api-docs`, with a page to try it at `/swagger-ui.html`.
 
 ## AI evaluation
 

@@ -1,0 +1,5 @@
+# Active in production (SPRING_PROFILES_ACTIVE=prod).
+logging:
+  structured:
+    format:
+      console: ecs   # one JSON object per line, including requestId
