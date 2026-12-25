@@ -29,6 +29,7 @@ public class SecurityConfig {
 				.requestMatchers("/actuator/health/**").permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/v1/auth/signup", "/api/v1/auth/login").permitAll()
 				.requestMatchers("/error").permitAll()
+				.requestMatchers(HttpMethod.GET, "/{shortCode:[A-Za-z0-9_-]{3,32}}").permitAll() // redirects
 				.anyRequest().authenticated())
 			.oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))
 			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

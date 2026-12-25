@@ -6,6 +6,7 @@ import java.util.Locale;
 import java.util.Set;
 
 import com.example.shortener.common.ApiException;
+import com.example.shortener.redirect.LinkCache;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -23,11 +24,13 @@ public class LinkService {
 
 	private final LinkRepository links;
 	private final UrlValidator urls;
+	private final LinkCache cache;
 	private final Clock clock;
 
-	LinkService(LinkRepository links, UrlValidator urls, Clock clock) {
+	LinkService(LinkRepository links, UrlValidator urls, LinkCache cache, Clock clock) {
 		this.links = links;
 		this.urls = urls;
+		this.cache = cache;
 		this.clock = clock;
 	}
 
@@ -78,7 +81,8 @@ public class LinkService {
 	public void deactivate(long userId, long linkId) {
 		Link link = getOwned(userId, linkId);
 		link.deactivate();
-		links.save(link);
+		links.save(link);                    // commits first ...
+		cache.evict(link.getShortCode());    // ... so a new read cannot put the old state back
 	}
 
 	private static boolean isReserved(String code) {

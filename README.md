@@ -25,3 +25,7 @@ Run the tests with `./mvnw verify`. They start their own PostgreSQL and Redis co
 - **Short codes are a database sequence in base62.** A sequence never repeats, so generated codes never collide and there is no "generate, check, retry" loop as with random codes. The price is that codes are guessable in order, so a short link must not be treated as a secret. The one possible clash is with a custom alias someone already picked; then the next number is used.
 - **Alias conflicts are decided by the unique constraint,** not by a query beforehand, so two simultaneous requests cannot both win.
 - **Destination URLs** must be http or https and resolve to public addresses. The check runs at creation only. This server never fetches the URL, so a later DNS change cannot be used to attack it.
+- **Redis in front of the redirect lookup.** Redirects are by far the most frequent request and the data almost never changes, which is the ideal case for a cache. Entries live 10 minutes, or until the link expires if that is sooner. Deactivating a link writes the database first and then evicts. A redirect that read the old row just before can still re-cache it for up to one TTL; that small window is accepted instead of adding locks.
+- **Redis can fail.** Cache errors are logged and the database answers instead.
+- **302 with `no-store`, not 301.** Browsers cache a 301 permanently, which would hide clicks and keep deactivated links alive.
+- **404 or 410.** 404 means the code never existed; 410 means it expired or was deactivated.
