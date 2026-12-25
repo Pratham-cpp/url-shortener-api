@@ -54,3 +54,6 @@ app:
     api-key: ${ANTHROPIC_API_KEY:}          # without a key the ask endpoint answers 503
     model: ${ANTHROPIC_MODEL:claude-opus-5-6}
     timeout: 60s
+  analytics-db:                             # read-only database user for generated SQL
+    username: ${ANALYTICS_DATABASE_USER:}
+    password: ${ANALYTICS_DATABASE_PASSWORD:}

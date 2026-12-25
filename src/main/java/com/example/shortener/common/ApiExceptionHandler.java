@@ -17,6 +17,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 	ResponseEntity<ProblemDetail> handle(ApiException e) {
 		ProblemDetail body = ProblemDetail.forStatusAndDetail(e.getStatus(), e.getMessage());
 		body.setProperty("code", e.getCode());
+		e.getDetails().forEach(body::setProperty);
 		ResponseEntity.BodyBuilder response = ResponseEntity.status(e.getStatus());
 		if (e instanceof RateLimitExceededException limited) {
 			response.header(HttpHeaders.RETRY_AFTER, Long.toString(limited.getRetryAfterSeconds()));
