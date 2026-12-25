@@ -71,6 +71,14 @@ class StatsApiTest {
 			.andExpect(jsonPath("$.totalClicks").value(0)).andExpect(jsonPath("$.topReferrers", hasSize(0)));
 	}
 
+	/** A query that does not give its connection back only shows once the pool (10 connections) is empty. */
+	@Test
+	void connectionsAreReturnedToThePool() throws Exception {
+		for (int i = 0; i < 15; i++) {
+			mvc.perform(get("/api/v1/links/" + linkId + "/stats").header("Authorization", bearer)).andExpect(status().isOk());
+		}
+	}
+
 	@Test
 	void onlyTheOwnerCanSeeStats() throws Exception {
 		mvc.perform(get("/api/v1/links/" + linkId + "/stats").header("Authorization", TestUsers.signup(mvc)))

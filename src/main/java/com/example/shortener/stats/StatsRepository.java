@@ -33,6 +33,7 @@ class StatsRepository {
 			.param("today", today)
 			.param("todayStart", startOf(today))
 			.query((row, n) -> Map.entry(row.getObject(1, LocalDate.class), row.getLong(2)))
+			.list() // not stream(): that keeps the connection until the stream is closed
 			.stream()
 			.collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
 	}
