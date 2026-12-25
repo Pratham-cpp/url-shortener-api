@@ -1,0 +1,23 @@
+# Local infrastructure only. The API itself runs with ./mvnw spring-boot:run.
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: shortener
+      POSTGRES_USER: ${DATABASE_USER:?copy .env.example to .env}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?copy .env.example to .env}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      retries: 10
+  redis:
+    image: redis:8-alpine
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+volumes:
+  pgdata:

@@ -1,0 +1,6 @@
+# Testcontainers supplies the real connections. These values only satisfy placeholders.
+DATABASE_URL: unused
+DATABASE_USER: unused
+DATABASE_PASSWORD: unused
+REDIS_URL: redis://unused:6379
+spring.testcontainers.beans.startup: parallel
