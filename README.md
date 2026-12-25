@@ -54,3 +54,7 @@ The API is described at `/v3/api-docs`, with a page to try it at `/swagger-ui.ht
 26 questions with known answers check how often text to SQL gets it right: see [docs/ai-evaluation.md](docs/ai-evaluation.md).
 
 **Score: not measured yet.** It needs the finished SQL guard (part 9) and an API key.
+
+## Deployment
+
+Render, Neon and Upstash on free plans, see [docs/deployment.md](docs/deployment.md). GitHub Actions triggers a deploy only after the tests pass. **The free backend sleeps after 15 minutes without traffic**, so the first request after that takes a minute or more.

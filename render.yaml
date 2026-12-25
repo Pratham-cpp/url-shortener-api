@@ -1,0 +1,24 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# Values marked "sync: false" are asked for once in the dashboard. No secret belongs in this file.
+services:
+  - type: web
+    name: url-shortener-api
+    runtime: docker
+    plan: free
+    region: oregon                  # choose the region closest to your Neon and Redis databases
+    autoDeployTrigger: "off"        # GitHub Actions triggers the deploy after the tests pass
+    healthCheckPath: /actuator/health/liveness
+    maxShutdownDelaySeconds: 60
+    envVars:
+      - { key: DATABASE_URL, sync: false }        # jdbc:postgresql://HOST/DB?sslmode=require
+      - { key: DATABASE_USER, sync: false }
+      - { key: DATABASE_PASSWORD, sync: false }
+      - { key: REDIS_URL, sync: false }           # rediss://... (with two s, for TLS)
+      - { key: UI_ORIGIN, sync: false }           # https://your-ui.vercel.app
+      - { key: BASE_URL, sync: false }            # https://url-shortener-api-xxxx.onrender.com
+      - { key: ANTHROPIC_API_KEY, sync: false }
+      - { key: ANALYTICS_DATABASE_USER, sync: false }
+      - { key: ANALYTICS_DATABASE_PASSWORD, sync: false }
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: DATABASE_POOL_SIZE, value: "5" }
+      - { key: TRUSTED_PROXIES, value: "1" }      # check after the first deploy, see docs/deployment.md

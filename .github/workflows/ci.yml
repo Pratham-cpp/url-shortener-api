@@ -19,3 +19,20 @@ jobs:
           cache: maven
       # Testcontainers starts PostgreSQL and Redis itself; the runner already has Docker.
       - run: ./mvnw -B -ntp verify
+
+  deploy:
+    needs: test                      # never runs when a test failed
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: deploy
+    steps:
+      - name: Trigger the Render deploy
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::notice::RENDER_DEPLOY_HOOK_URL is not set, skipping the deploy"
+            exit 0
+          fi
+          curl --fail --silent --show-error --output /dev/null -X POST "$HOOK&ref=$GITHUB_SHA"
