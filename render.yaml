@@ -5,7 +5,7 @@ services:
     name: url-shortener-api
     runtime: docker
     plan: free
-    region: oregon                  # choose the region closest to your Neon and Redis databases
+    region: singapore               # same region as the Neon and Redis databases; cannot be changed later
     autoDeployTrigger: "off"        # GitHub Actions triggers the deploy after the tests pass
     healthCheckPath: /actuator/health/liveness
     maxShutdownDelaySeconds: 60
