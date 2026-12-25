@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.example.shortener.common.CurrentUser;
+import com.example.shortener.link.Link;
 import com.example.shortener.link.LinkService;
 import com.example.shortener.stats.StatsRepository.ReferrerCount;
 
@@ -38,7 +39,7 @@ class StatsController {
 	@GetMapping("/api/v1/links/{id}/stats")
 	LinkStats stats(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
 			@RequestParam(defaultValue = "30") @Min(1) @Max(90) int days) {
-		links.getOwned(CurrentUser.id(jwt), id); // 404 unless this user owns the link
+		Link link = links.getOwned(CurrentUser.id(jwt), id); // 404 unless this user owns the link
 		LocalDate today = LocalDate.now(clock);
 		LocalDate from = today.minusDays(days - 1L);
 		Map<LocalDate, Long> counts = stats.clicksPerDay(id, from, today);
@@ -46,12 +47,13 @@ class StatsController {
 			.map(day -> new DayCount(day, counts.getOrDefault(day, 0L)))
 			.toList();
 		long total = perDay.stream().mapToLong(DayCount::clicks).sum();
-		return new LinkStats(id, days, total, perDay, stats.topReferrers(id, from, TOP_REFERRERS));
+		return new LinkStats(id, link.getShortCode(), link.getOriginalUrl(), days, total, perDay, stats.topReferrers(id, from, TOP_REFERRERS));
 	}
 
 	record DayCount(LocalDate day, long clicks) {
 	}
 
-	record LinkStats(long linkId, int days, long totalClicks, List<DayCount> clicksPerDay, List<ReferrerCount> topReferrers) {
+	record LinkStats(long linkId, String shortCode, String originalUrl, int days, long totalClicks,
+			List<DayCount> clicksPerDay, List<ReferrerCount> topReferrers) {
 	}
 }

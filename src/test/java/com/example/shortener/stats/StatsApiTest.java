@@ -53,6 +53,7 @@ class StatsApiTest {
 		clicks(2, midnight, null); // after the job ran, so only the live count can see these
 		mvc.perform(get("/api/v1/links/" + linkId + "/stats?days=7").header("Authorization", bearer))
 			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.originalUrl").value("https://example.com"))
 			.andExpect(jsonPath("$.totalClicks").value(5))
 			.andExpect(jsonPath("$.clicksPerDay", hasSize(7)))
 			.andExpect(jsonPath("$.clicksPerDay[6].clicks").value(2))
