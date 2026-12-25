@@ -1,5 +1,8 @@
 package com.example.shortener.common;
 
+import com.example.shortener.ratelimit.RateLimitExceededException;
+
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -14,6 +17,10 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 	ResponseEntity<ProblemDetail> handle(ApiException e) {
 		ProblemDetail body = ProblemDetail.forStatusAndDetail(e.getStatus(), e.getMessage());
 		body.setProperty("code", e.getCode());
-		return ResponseEntity.status(e.getStatus()).body(body);
+		ResponseEntity.BodyBuilder response = ResponseEntity.status(e.getStatus());
+		if (e instanceof RateLimitExceededException limited) {
+			response.header(HttpHeaders.RETRY_AFTER, Long.toString(limited.getRetryAfterSeconds()));
+		}
+		return response.body(body);
 	}
 }

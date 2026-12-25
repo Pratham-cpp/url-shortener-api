@@ -29,3 +29,6 @@ Run the tests with `./mvnw verify`. They start their own PostgreSQL and Redis co
 - **Redis can fail.** Cache errors are logged and the database answers instead.
 - **302 with `no-store`, not 301.** Browsers cache a 301 permanently, which would hide clicks and keep deactivated links alive.
 - **404 or 410.** 404 means the code never existed; 410 means it expired or was deactivated.
+- **Rate limiting is split in two.** This repository decides *what* to limit (logins and redirects per IP, link creation per user) and answers 429 with `Retry-After`. The algorithm is a separate library, [rate-limiter](https://github.com/Pratham-cpp/rate-limiter). **It is not connected yet**, so nothing is limited until it is; the application logs a warning at startup.
+- **If Redis is down, requests are let through.** For a URL shortener, a short time without limits is better than an outage.
+- **No raw IP addresses are stored.** Limit keys contain an HMAC of the address. `TRUSTED_PROXIES` says how many entries of `X-Forwarded-For` to believe, counted from the right, because callers can fake the ones on the left.

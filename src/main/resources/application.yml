@@ -39,3 +39,8 @@ app:
   jwt:
     secret: ${JWT_SECRET}
     access-token-ttl: 1h
+  rate-limit:
+    trusted-proxies: ${TRUSTED_PROXIES:0}   # proxies in front of the server, see ClientIp
+    login:       { limit: 10,  window: 1m } # per IP
+    redirect:    { limit: 120, window: 1m } # per IP
+    create-link: { limit: 20,  window: 1m } # per user
