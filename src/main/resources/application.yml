@@ -16,9 +16,10 @@ spring:
   data:
     redis:
       url: ${REDIS_URL}
-      # Redis is an optimisation, so give up quickly and fall back rather than stall a request.
-      timeout: 500ms
-      connect-timeout: 1s
+      # Time to set up a connection. The encrypted handshake is slow on a small server, so be patient
+      # here. Single commands get a much shorter limit in RedisConfig.
+      timeout: 10s
+      connect-timeout: 2s
   jpa:
     open-in-view: false          # no lazy loading from controllers
     hibernate:
