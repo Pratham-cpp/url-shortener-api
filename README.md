@@ -36,3 +36,4 @@ Run the tests with `./mvnw verify`. They start their own PostgreSQL and Redis co
 - **The queue is bounded and drops when full** (counted in the `clicks.dropped` metric). An unbounded queue would turn a slow database into an out-of-memory crash.
 - **The daily rollup recounts recent days and overwrites** instead of adding increments. It can therefore run twice, run on several servers, or catch up after a pause, always with the same result.
 - **Privacy.** Only the referrer's host is stored, never the full URL, and no IP address in any form.
+- **Stats combine two sources.** Finished days come from the small `daily_link_stats` table; today is counted live, so it is never minutes behind. All days are UTC. Every hot query was checked with `EXPLAIN ANALYZE` against 1 million clicks: see [docs/query-plans.md](docs/query-plans.md).
