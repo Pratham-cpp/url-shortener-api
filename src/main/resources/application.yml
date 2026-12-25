@@ -8,6 +8,9 @@ spring:
     url: ${DATABASE_URL}
     username: ${DATABASE_USER}
     password: ${DATABASE_PASSWORD}
+    hikari:
+      data-source-properties:
+        reWriteBatchedInserts: true   # one multi-row INSERT instead of many single ones
   data:
     redis:
       url: ${REDIS_URL}
@@ -36,6 +39,8 @@ app:
   ui-origin: ${UI_ORIGIN}
   base-url: ${BASE_URL}          # public address of this API, used to build short URLs
   link-cache-ttl: 10m
+  click-queue-capacity: 10000
+  daily-stats-interval: 5m
   jwt:
     secret: ${JWT_SECRET}
     access-token-ttl: 1h
