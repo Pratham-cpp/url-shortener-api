@@ -7,6 +7,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import java.time.Clock;
@@ -19,6 +20,7 @@ import java.util.Map;
 import com.example.shortener.common.ApiException;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
@@ -32,14 +34,19 @@ class SqlGeneratorTest {
 	private final MockRestServiceServer api = MockRestServiceServer.bindTo(builder).build();
 
 	private SqlGenerator generator(String apiKey) {
-		return new SqlGenerator(builder, new AnthropicProperties("https://api.test", apiKey, "test-model", Duration.ofSeconds(1)),
+		return new SqlGenerator(builder, new GeminiProperties("https://api.test", apiKey, "test-model", Duration.ofSeconds(1)),
 				json, Clock.fixed(Instant.parse("2026-12-25T10:00:00Z"), ZoneOffset.UTC));
 	}
 
-	private void apiAnswers(String stopReason, String text) {
-		String body = json.writeValueAsString(Map.of("stop_reason", stopReason, "content",
-				List.of(Map.of("type", "thinking", "thinking", ""), Map.of("type", "text", "text", text))));
-		api.expect(requestTo("https://api.test/v1/messages")).andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+	private String response(String status, String text) {
+		return json.writeValueAsString(Map.of("status", status, "steps", List.of(
+				Map.of("type", "thought", "signature", "abc"),
+				Map.of("type", "model_output", "content", List.of(Map.of("type", "text", "text", text))))));
+	}
+
+	private void apiAnswers(String status, String text) {
+		api.expect(requestTo("https://api.test/v1beta/interactions"))
+			.andRespond(withSuccess(response(status, text), MediaType.APPLICATION_JSON));
 	}
 
 	private void assertFailsWith(String code) {
@@ -50,44 +57,61 @@ class SqlGeneratorTest {
 	@Test
 	void sendsPromptQuestionAndSchemaAndReturnsTheSql() {
 		String answer = "{\"sql\":\"SELECT 1\",\"reason\":null}";
-		api.expect(requestTo("https://api.test/v1/messages"))
-			.andExpect(header("x-api-key", "key"))
-			.andExpect(header("anthropic-version", "2026-10-21"))
+		api.expect(requestTo("https://api.test/v1beta/interactions"))
+			.andExpect(header("x-goog-api-key", "key"))
 			.andExpect(jsonPath("$.model").value("test-model"))
-			.andExpect(jsonPath("$.system").value(containsString("links.user_id = :user_id")))
-			.andExpect(jsonPath("$.messages[0].content").value(containsString("Today is 2026-12-25")))
-			.andExpect(jsonPath("$.messages[0].content").value(containsString("How many clicks?")))
-			.andExpect(jsonPath("$.output_config.format.type").value("json_schema"))
-			.andRespond(withSuccess(json.writeValueAsString(Map.of("stop_reason", "end_turn", "content",
-					List.of(Map.of("type", "text", "text", answer)))), MediaType.APPLICATION_JSON));
+			.andExpect(jsonPath("$.system_instruction").value(containsString("links.user_id = :user_id")))
+			.andExpect(jsonPath("$.input").value(containsString("Today is 2026-12-25")))
+			.andExpect(jsonPath("$.input").value(containsString("How many clicks?")))
+			.andExpect(jsonPath("$.response_format.mime_type").value("application/json"))
+			.andExpect(jsonPath("$.response_format.schema.required[0]").value("sql"))
+			.andExpect(jsonPath("$.store").value(false))
+			.andRespond(withSuccess(response("completed", answer), MediaType.APPLICATION_JSON));
 		assertThat(generator("key").generate("How many clicks?")).isEqualTo("SELECT 1");
 		api.verify();
 	}
 
 	@Test
 	void modelDecliningGivesItsReason() {
-		apiAnswers("end_turn", "{\"sql\":null,\"reason\":\"Only questions about your links\"}");
+		apiAnswers("completed", "{\"sql\":null,\"reason\":\"Only questions about your links\"}");
 		assertThatThrownBy(() -> generator("key").generate("Write a poem")).hasMessage("Only questions about your links");
 	}
 
+	private void apiFails(HttpStatus status, String body) {
+		api.expect(requestTo("https://api.test/v1beta/interactions"))
+			.andRespond(withStatus(status).body(body).contentType(MediaType.APPLICATION_JSON));
+	}
+
 	@Test
-	void refusalMeansCannotAnswer() {
-		apiAnswers("refusal", "");
+	void blockedQuestionMeansCannotAnswer() {
+		apiFails(HttpStatus.BAD_REQUEST, "{\"error\":{\"code\":\"safety\",\"message\":\"Request blocked\"}}");
 		assertFailsWith("cannot_answer");
 	}
 
 	@Test
+	void otherBadRequestsAreOurFaultAndNotTheQuestions() {
+		apiFails(HttpStatus.BAD_REQUEST, "{\"error\":{\"code\":\"invalid_request\",\"message\":\"internal details\"}}");
+		assertFailsWith("ai_unavailable");
+	}
+
+	@Test
+	void usedUpFreeLimitIsExplained() {
+		apiFails(HttpStatus.TOO_MANY_REQUESTS, "{}");
+		assertFailsWith("ai_limit_reached");
+	}
+
+	@Test
 	void cutOffAnswerIsNeverUsed() {
-		apiAnswers("max_tokens", "{\"sql\":\"SELECT 1\",\"reason\":null}");
+		apiAnswers("incomplete", "{\"sql\":\"SELECT 1\",\"reason\":null}");
 		assertFailsWith("ai_unavailable");
 	}
 
 	@Test
 	void apiErrorsAndInvalidJsonAreHidden() {
-		api.expect(requestTo("https://api.test/v1/messages")).andRespond(withServerError().body("internal details"));
+		api.expect(requestTo("https://api.test/v1beta/interactions")).andRespond(withServerError().body("internal details"));
 		assertFailsWith("ai_unavailable");
 		api.reset();
-		apiAnswers("end_turn", "not json");
+		apiAnswers("completed", "not json");
 		assertFailsWith("ai_unavailable");
 	}
 

@@ -8,4 +8,4 @@ JWT_SECRET: test-only-secret-that-is-at-least-32-bytes-long
 UI_ORIGIN: http://ui.test
 BASE_URL: http://sho.rt
 # Tests must never reach the real API, even if the developer has a key in the environment.
-app.anthropic.api-key: ""
+app.gemini.api-key: ""

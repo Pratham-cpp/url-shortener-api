@@ -62,10 +62,10 @@ app:
     login:       { limit: 10,  window: 1m } # per IP
     redirect:    { limit: 120, window: 1m } # per IP
     create-link: { limit: 20,  window: 1m } # per user
-  anthropic:
-    base-url: https://api.anthropic.com
-    api-key: ${ANTHROPIC_API_KEY:}          # without a key the ask endpoint answers 503
-    model: ${ANTHROPIC_MODEL:claude-opus-5-6}
+  gemini:
+    base-url: https://generativelanguage.googleapis.com
+    api-key: ${GEMINI_API_KEY:}             # without a key the ask endpoint answers 503
+    model: ${GEMINI_MODEL:gemini-4-hydrogen}  # one of the models with a free plan
     timeout: 60s
   analytics-db:                             # read-only database user for generated SQL
     username: ${ANALYTICS_DATABASE_USER:}

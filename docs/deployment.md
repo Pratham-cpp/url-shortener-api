@@ -8,6 +8,7 @@ relying on them.
 | API | [Render](https://render.com/docs/free) | 512 MB RAM, 0.1 CPU, 750 hours a month. **Sleeps after 15 minutes without traffic and needs about a minute to wake up** |
 | PostgreSQL | [Neon](https://neon.com/pricing) | 1 GB storage and 100 compute hours a month per project. Sleeps after 5 idle minutes |
 | Redis | [Upstash](https://upstash.com/pricing/redis) | 500,000 commands a month, 250 MB, one database |
+| Questions (AI) | [Google Gemini](https://ai.google.dev/gemini-api/docs/pricing) | Free for some models, with daily limits [shown in AI Studio](https://aistudio.google.com/rate-limit). Google may use the questions, and does not allow the free plan for users in the EEA, Switzerland or the UK |
 | UI | [Vercel](https://vercel.com/docs/plans/hobby) | 100 GB transfer and 1 million requests a month, not for commercial use |
 
 The sleeping API is the biggest drawback for a URL shortener: the first visitor after a quiet spell
@@ -27,6 +28,12 @@ At 0.1 CPU, Java itself also starts slowly, so expect more than Render's one min
 4. **Deploy hook:** copy it from the Render service's settings, then store it in GitHub:
    `gh secret set RENDER_DEPLOY_HOOK_URL`. From now on, every push to `main` deploys once its tests pass.
 5. **UI:** follow the README of `url-shortener-ui`, then set `UI_ORIGIN` here to its address.
+
+## Turn on questions (optional)
+
+Only after part 9 is finished. Create a key in [Google AI Studio](https://aistudio.google.com/api-keys) in a project
+**without a billing account**, so that it can never cost anything. Add it in Render as `GEMINI_API_KEY`, by hand:
+Render does not ask for new values when a Blueprint that already exists changes.
 
 ## Check TRUSTED_PROXIES
 

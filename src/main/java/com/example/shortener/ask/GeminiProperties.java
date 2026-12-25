@@ -4,8 +4,8 @@ import java.time.Duration;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-@ConfigurationProperties("app.anthropic")
-public record AnthropicProperties(String baseUrl, String apiKey, String model, Duration timeout) {
+@ConfigurationProperties("app.gemini")
+public record GeminiProperties(String baseUrl, String apiKey, String model, Duration timeout) {
 
 	boolean isConfigured() {
 		return apiKey != null && !apiKey.isBlank();
@@ -13,6 +13,6 @@ public record AnthropicProperties(String baseUrl, String apiKey, String model, D
 
 	@Override
 	public String toString() {
-		return "AnthropicProperties[model=" + model + "]"; // the key must never reach a log
+		return "GeminiProperties[model=" + model + "]"; // the key must never reach a log
 	}
 }

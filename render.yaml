@@ -15,7 +15,7 @@ services:
       - { key: REDIS_URL, sync: false }           # rediss://... (with two s, for TLS)
       - { key: UI_ORIGIN, sync: false }           # https://your-ui.vercel.app
       - { key: BASE_URL, sync: false }            # https://url-shortener-api-xxxx.onrender.com
-      - { key: ANTHROPIC_API_KEY, sync: false }
+      - { key: GEMINI_API_KEY, sync: false }
       - { key: ANALYTICS_DATABASE_USER, sync: false }
       - { key: ANALYTICS_DATABASE_PASSWORD, sync: false }
       - { key: JWT_SECRET, generateValue: true }

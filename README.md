@@ -34,7 +34,7 @@ flowchart LR
     writer --> pg
     job --> pg
     rest --> pg
-    ask -->|question and schema| claude[Anthropic API]
+    ask -->|question and schema| gemini[Gemini API]
     guard -->|read-only user| pg
 ```
 
@@ -74,7 +74,8 @@ Run the tests with `./mvnw verify`. They start their own PostgreSQL and Redis co
 - **The daily rollup recounts recent days and overwrites** instead of adding increments. It can therefore run twice, run on several servers, or catch up after a pause, always with the same result.
 - **Privacy.** Only the referrer's host is stored, never the full URL, and no IP address in any form.
 - **Stats combine two sources.** Finished days come from the small `daily_link_stats` table; today is counted live, so it is never minutes behind. All days are UTC. Every hot query was checked with `EXPLAIN ANALYZE` against 1 million clicks: see [docs/query-plans.md](docs/query-plans.md).
-- **Text to SQL calls the Anthropic API over plain HTTP.** One request with a system prompt (schema, rules, examples) and a JSON schema for the answer, so there is no text to pick apart. The model never learns the user's id; it writes the bind parameter `:user_id`, and the server fills it in from the login token.
+- **Text to SQL calls the Google Gemini API over plain HTTP,** using a model with a free plan. One request with a system prompt (schema, rules, examples) and a JSON schema for the answer, so there is no text to pick apart. The model never learns the user's id; it writes the bind parameter `:user_id`, and the server fills it in from the login token.
+- **The free Gemini plan has conditions.** Google may use the questions to improve its products and have people read them, so only the question and the table descriptions are sent, never links or clicks, and the UI warns about it. Google also does not allow the free plan for apps offered to users in the European Economic Area, Switzerland or the United Kingdom ([terms](https://ai.google.dev/gemini-api/terms)).
 - **Generated SQL is untrusted.** The prompt asks for safe SQL, but a prompt is not a security control. Nothing runs without passing the SQL guard.
 - **The SQL guard has two walls** (part 9, in progress): the guard refuses queries it does not recognise as safe, and a read-only database user with a statement timeout limits the damage if the guard has a hole. Until it is written, every query is refused. See [docs/part-9-sql-guard.md](docs/part-9-sql-guard.md).
 - **Every question is logged** with the generated SQL and the outcome in `query_audit_log`, including refused ones.
