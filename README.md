@@ -37,3 +37,5 @@ Run the tests with `./mvnw verify`. They start their own PostgreSQL and Redis co
 - **The daily rollup recounts recent days and overwrites** instead of adding increments. It can therefore run twice, run on several servers, or catch up after a pause, always with the same result.
 - **Privacy.** Only the referrer's host is stored, never the full URL, and no IP address in any form.
 - **Stats combine two sources.** Finished days come from the small `daily_link_stats` table; today is counted live, so it is never minutes behind. All days are UTC. Every hot query was checked with `EXPLAIN ANALYZE` against 1 million clicks: see [docs/query-plans.md](docs/query-plans.md).
+- **Text to SQL calls the Anthropic API over plain HTTP.** One request with a system prompt (schema, rules, examples) and a JSON schema for the answer, so there is no text to pick apart. The model never learns the user's id; it writes the bind parameter `:user_id`, and the server fills it in from the login token.
+- **Generated SQL is untrusted.** The prompt asks for safe SQL, but a prompt is not a security control. Nothing runs without passing the SQL guard.

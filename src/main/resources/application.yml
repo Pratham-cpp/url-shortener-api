@@ -49,3 +49,8 @@ app:
     login:       { limit: 10,  window: 1m } # per IP
     redirect:    { limit: 120, window: 1m } # per IP
     create-link: { limit: 20,  window: 1m } # per user
+  anthropic:
+    base-url: https://api.anthropic.com
+    api-key: ${ANTHROPIC_API_KEY:}          # without a key the ask endpoint answers 503
+    model: ${ANTHROPIC_MODEL:claude-opus-5-6}
+    timeout: 60s

@@ -7,3 +7,4 @@ spring.testcontainers.beans.startup: parallel
 JWT_SECRET: test-only-secret-that-is-at-least-32-bytes-long
 UI_ORIGIN: http://ui.test
 BASE_URL: http://sho.rt
+ANTHROPIC_API_KEY: ""
