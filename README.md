@@ -41,3 +41,9 @@ Run the tests with `./mvnw verify`. They start their own PostgreSQL and Redis co
 - **Generated SQL is untrusted.** The prompt asks for safe SQL, but a prompt is not a security control. Nothing runs without passing the SQL guard.
 - **The SQL guard has two walls** (part 9, in progress): the guard refuses queries it does not recognise as safe, and a read-only database user with a statement timeout limits the damage if the guard has a hole. Until it is written, every query is refused. See [docs/part-9-sql-guard.md](docs/part-9-sql-guard.md).
 - **Every question is logged** with the generated SQL and the outcome in `query_audit_log`, including refused ones.
+
+## AI evaluation
+
+26 questions with known answers check how often text to SQL gets it right: see [docs/ai-evaluation.md](docs/ai-evaluation.md).
+
+**Score: not measured yet.** It needs the finished SQL guard (part 9) and an API key.
