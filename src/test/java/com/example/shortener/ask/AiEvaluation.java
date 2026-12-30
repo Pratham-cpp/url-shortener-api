@@ -1,7 +1,5 @@
 package com.example.shortener.ask;
 
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
-
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -58,7 +56,6 @@ class AiEvaluation {
 				detail = ok ? "" : answer.result().rows() + " from `" + answer.sql().replaceAll("\\s+", " ") + "`";
 			}
 			catch (ApiException e) {
-				assumeFalse(e.getCode().equals("guard_not_implemented"), "Write part 9 first: nothing can run without the guard");
 				// Outages are not wrong answers. Stop instead of reporting a misleading score.
 				if (e.getCode().startsWith("ai_") || e.getCode().equals("ask_not_configured")) {
 					throw e;
