@@ -13,7 +13,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
 
-	private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18-alpine");
+	private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18-alpine")
+		.withInitScript("create-analytics-login.sql");
 	private static final GenericContainer<?> REDIS = new GenericContainer<>("redis:8-alpine").withExposedPorts(6379);
 
 	// destroyMethod = "" stops one closing context from killing containers another still uses.

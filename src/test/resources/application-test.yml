@@ -9,3 +9,4 @@ UI_ORIGIN: http://ui.test
 BASE_URL: http://sho.rt
 # Tests must never reach the real API, even if the developer has a key in the environment.
 app.gemini.api-key: ""
+app.analytics-db: { username: analytics_app, password: test-only }

@@ -6,6 +6,7 @@ import com.zaxxer.hikari.HikariDataSource;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
+import org.springframework.boot.jdbc.autoconfigure.JdbcConnectionDetails;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -16,11 +17,11 @@ class AnalyticsDatabaseConfig {
 
 	/** defaultCandidate = false keeps JPA, Flyway and JdbcTemplate on the main data source. */
 	@Bean(defaultCandidate = false)
-	DataSource analyticsDataSource(@Value("${spring.datasource.url}") String url,
+	DataSource analyticsDataSource(JdbcConnectionDetails mainDatabase,
 			@Value("${app.analytics-db.username}") String username, @Value("${app.analytics-db.password}") String password) {
 		HikariDataSource pool = new HikariDataSource();
 		pool.setPoolName("analytics");
-		pool.setJdbcUrl(url);
+		pool.setJdbcUrl(mainDatabase.getJdbcUrl()); // same database, different user
 		pool.setUsername(username);
 		pool.setPassword(password);
 		pool.setReadOnly(true);
