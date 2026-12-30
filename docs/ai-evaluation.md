@@ -12,7 +12,7 @@ because many different queries are equally correct.
 
 ## Run it
 
-Needs part 9 finished, and an API key. It sends 26 requests, which count towards
+Needs an API key. It sends 26 requests, which count towards
 the free daily limit of your Gemini project, and waits 6 seconds between them because the free plan allows only a few
 per minute. The run takes about 3 to 4 minutes. If it stops with `ai_limit_reached`, look up your
 [current limits](https://aistudio.google.com/rate-limit) and raise the pause in `AiEvaluation`.

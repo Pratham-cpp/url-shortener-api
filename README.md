@@ -8,8 +8,7 @@ Spring Boot backend for a URL shortener with click analytics and a text to SQL q
 | [rate-limiter](https://github.com/Pratham-cpp/rate-limiter) | Rate limiting library on Redis |
 | [url-shortener-ui](https://github.com/Pratham-cpp/url-shortener-ui) | Next.js frontend |
 
-**Still open:** the rate limiting algorithm (part 5) and the SQL guard (part 9). Until they are written,
-nothing is rate limited and every question is refused.
+**Still open:** the rate limiting library is written but not connected yet, so nothing is rate limited.
 
 ## Architecture
 
@@ -51,6 +50,8 @@ docker compose up -d --wait   # PostgreSQL and Redis
 curl localhost:8080/actuator/health
 ```
 
+Questions (text to SQL) are optional and need a key and a database user, see [the guide](docs/part-9-sql-guard.md#set-it-up-locally).
+
 Run the tests with `./mvnw verify`. They start their own PostgreSQL and Redis containers.
 
 ## Design notes
@@ -77,7 +78,8 @@ Run the tests with `./mvnw verify`. They start their own PostgreSQL and Redis co
 - **Text to SQL calls the Google Gemini API over plain HTTP,** using a model with a free plan. One request with a system prompt (schema, rules, examples) and a JSON schema for the answer, so there is no text to pick apart. The model never learns the user's id; it writes the bind parameter `:user_id`, and the server fills it in from the login token.
 - **The free Gemini plan has conditions.** Google may use the questions to improve its products and have people read them, so only the question and the table descriptions are sent, never links or clicks, and the UI warns about it. Google also does not allow the free plan for apps offered to users in the European Economic Area, Switzerland or the United Kingdom ([terms](https://ai.google.dev/gemini-api/terms)).
 - **Generated SQL is untrusted.** The prompt asks for safe SQL, but a prompt is not a security control. Nothing runs without passing the SQL guard.
-- **The SQL guard has two walls** (part 9, in progress): the guard refuses queries it does not recognise as safe, and a read-only database user with a statement timeout limits the damage if the guard has a hole. Until it is written, every query is refused. See [docs/part-9-sql-guard.md](docs/part-9-sql-guard.md).
+- **The SQL guard is an allow list, not a block list.** It parses the query, rebuilds every clause from the parts it recognises and refuses the query if the result differs from the original. SQL features nobody thought of are therefore refused by default. Every SELECT inside the query must filter `links` by `:user_id` and tie clicks to those links. Some harmless queries are refused too; that is the accepted price. See [docs/part-9-sql-guard.md](docs/part-9-sql-guard.md).
+- **The database is a second, independent wall.** Generated SQL runs as a user that can only read two tables, in a read-only transaction, for at most 3 seconds and 100 rows. Row level security hides other users' rows even from a query without any filter, so a mistake in the guard alone does not leak data.
 - **Every question is logged** with the generated SQL and the outcome in `query_audit_log`, including refused ones.
 - **Short access tokens, rotating refresh tokens.** An access token lasts 15 minutes and lives in the page's memory. The refresh token lasts 14 days in an HttpOnly cookie, is stored only as a hash, and works once. If an already used one appears again, that login is ended, because it was probably copied.
 - **The refresh cookie is `SameSite=None` in production,** because the UI (Vercel) and API (Render) are different sites. Browsers that block third-party cookies, such as Safari, will ask users to log in again after a page reload. Putting both under one domain fixes that.
@@ -91,7 +93,7 @@ The API is described at `/v3/api-docs`, with a page to try it at `/swagger-ui.ht
 
 26 questions with known answers check how often text to SQL gets it right: see [docs/ai-evaluation.md](docs/ai-evaluation.md).
 
-**Score: not measured yet.** It needs the finished SQL guard (part 9) and an API key.
+**Score: not measured yet.** It needs a Gemini API key.
 
 ## Load test
 

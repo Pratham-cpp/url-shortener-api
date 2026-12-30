@@ -31,7 +31,21 @@ At 0.1 CPU, Java itself also starts slowly, so expect more than Render's one min
 
 ## Turn on questions (optional)
 
-Only after part 9 is finished. Create a key in [Google AI Studio](https://aistudio.google.com/api-keys) in a project
+Questions need two things: a database user that can only read, and a Gemini key.
+
+**1. Database user.** Deploy first, because migration V6 creates the permissions. Then open Neon's **SQL Editor** and run
+this with a long random password of your own:
+
+```sql
+CREATE ROLE analytics_app LOGIN PASSWORD 'your-long-random-password' IN ROLE analytics_reader;
+```
+
+Do not use Neon's "Add role" button. Roles made there [join `neon_superuser`](https://neon.com/docs/manage/roles), which
+may read every table and ignores row level security. A role made with SQL only gets what it is given.
+
+In Render, set `ANALYTICS_DATABASE_USER=analytics_app` and `ANALYTICS_DATABASE_PASSWORD`.
+
+**2. Gemini key.** Create a key in [Google AI Studio](https://aistudio.google.com/api-keys) in a project
 **without a billing account**, so that it can never cost anything. Add it in Render as `GEMINI_API_KEY`, by hand:
 Render does not ask for new values when a Blueprint that already exists changes.
 
